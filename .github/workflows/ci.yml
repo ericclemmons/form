@@ -28,15 +28,15 @@ jobs:
       matrix:
         include:
           - check: format
-            run: pnpm exec prettier --experimental-cli --ignore-unknown '**/*' --check
+            run: pnpm prettier --experimental-cli --ignore-unknown --check '**/*'
           - check: lint
-            run: pnpm exec nx run-many --target=test:eslint --exclude='examples/**'
+            run: pnpm nx run-many --target=test:eslint --exclude='examples/**'
           - check: types
-            run: pnpm exec nx run-many --target=test:types --exclude='examples/**'
+            run: pnpm nx run-many --target=test:types --exclude='examples/**'
           - check: test
-            run: pnpm exec nx run-many --target=test:lib --exclude='examples/**'
+            run: pnpm nx run-many --target=test:lib --exclude='examples/**'
           - check: build
-            run: pnpm exec nx run-many --target=build --exclude='examples/**'
+            run: pnpm build:all
     steps:
       - uses: actions/checkout@v4
         with:
