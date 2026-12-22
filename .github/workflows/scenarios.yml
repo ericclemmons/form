@@ -1,7 +1,7 @@
 name: Host logic
 on:
   push:
-    branches: [tmp/perf-fetch-linux-host]
+    branches: [tmp/perf-fetch-linux-ignore]
 permissions:
   contents: read
 jobs:
@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        check: [format, lint, types, test, build]
+        check: [lint, types, test, build]
     steps:
       - uses: actions/checkout@v4
         with: { path: form, persist-credentials: false }

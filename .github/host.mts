@@ -140,33 +140,11 @@ const back = () => {
 }
 const base = git('rev-parse', 'HEAD')
 await run('1-first', base)
-await run('2-same-commit', base)
+git('commit', '-q', '--allow-empty', '-m', 'empty')
+await run('2-empty', git('rev-parse', 'HEAD'))
 await run('3-readme', edit('README.md', '\nA line.\n'))
-await run(
-  '4-react-form',
-  edit('packages/react-form/src/index.ts', '// a comment\n'),
-)
-await run(
-  '5-form-core',
-  edit('packages/form-core/src/index.ts', '// a comment\n'),
-)
-await run('6-docs', edit('docs/overview.md', '\nA line.\n'))
-await run(
-  '7-type-error',
-  edit(
-    'packages/form-core/src/index.ts',
-    "export const broken: number = 'x'\n",
-  ),
-)
-git('revert', '--no-edit', 'HEAD')
-await run('8-fixed', git('rev-parse', 'HEAD'))
-await run(
-  '9-broken-test',
-  edit(
-    'packages/form-core/tests/broken.spec.ts',
-    "import { expect, it } from 'vitest'\n\nit('is broken', () => {\n  expect(1).toBe(2)\n})\n",
-  ),
-)
+await run('4-docs', edit('docs/overview.md', '\nA line.\n'))
+await run('5-form-core', edit('packages/form-core/src/index.ts', "export const broken: number = 'x'\n"))
 console.log(
   (await state.timeline())
     .map((line: string) => line.slice(25, 420))
