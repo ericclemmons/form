@@ -1,0 +1,31 @@
+name: Fallback
+on:
+  push:
+    branches: [tmp/perf-fetch-linux-fallback]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          sudo chown -R 1000:1000 .
+          cat > /tmp/run.sh <<'R'
+          export HOME=/home/node
+          t() { n=$1; shift; s=$(date +%s); "$@"; echo "TIMED $n exit $? $(( $(date +%s) - s )) s"; }
+          t with-deps npx --yes playwright@1.64.1 install --with-deps chrome
+          t install pnpm install --frozen-lockfile --silent
+          t browser sh .agents/ci/browser.sh
+          ldd=$(ls $HOME/.cache/ms-playwright/*/*/*headless*shell | head -1); LD_LIBRARY_PATH=$HOME/browser-libs/usr/lib/x86_64-linux-gnu ldd $ldd | grep 'not found'
+          du -sh $HOME/browser-libs $HOME/.cache/ms-playwright
+          t test env EFFECT_CI_NO_LOCAL=1 effect-ci run test --format=text
+          t test-again env EFFECT_CI_NO_LOCAL=1 effect-ci run test --format=text
+          R
+          docker run --rm --security-opt no-new-privileges -v "$PWD:/workspace/repository" -v /tmp/run.sh:/run.sh -w /workspace/repository node:24-trixie-slim bash -c '
+            apt-get update -qq; apt-get install -yqq --no-install-recommends bash ca-certificates curl git python3 >/dev/null; rm -rf /var/lib/apt/lists/*
+            npm i -g --silent pnpm@12.5.1 effect-ci@latest; git config --system --add safe.directory "*"
+            exec setpriv --reuid=1000 --regid=1000 --clear-groups bash /run.sh'
