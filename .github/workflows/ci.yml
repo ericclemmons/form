@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       cache:
-        description: "warm = restore pnpm + Nx caches; none = nothing cached (cold run)"
+        description: 'warm = restore pnpm + Nx caches; none = nothing cached (cold run)'
         type: choice
         options: [warm, none]
         default: warm
@@ -16,8 +16,8 @@ permissions:
   contents: read
 
 env:
-  NX_NO_CLOUD: "true"        # no Nx Cloud on a fork; also keeps cold runs truly cold
-  NX_DAEMON: "false"
+  NX_NO_CLOUD: 'true' # no Nx Cloud on a fork; also keeps cold runs truly cold
+  NX_DAEMON: 'false'
 
 jobs:
   check:
