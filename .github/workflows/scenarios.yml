@@ -1,36 +1,39 @@
-name: Scenarios
+name: Host logic
 on:
   push:
-    branches: [tmp/perf-fetch-linux-format]
+    branches: [tmp/perf-fetch-linux-host]
 permissions:
   contents: read
 jobs:
-  scenarios:
-    name: ${{ matrix.checks || 'whole workflow' }}${{ matrix.daemon && ', Nx daemon' || '' }}
+  host:
+    name: host, ${{ matrix.check }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        checks: [format]
-        daemon: [false]
+        check: [format, lint, types, test, build]
     steps:
       - uses: actions/checkout@v4
+        with: { path: form, persist-credentials: false }
+      - uses: actions/checkout@v4
         with:
-          persist-credentials: false
-      - uses: pnpm/action-setup@v4
+          {
+            path: effect-ci,
+            repository: ericclemmons/effect-ci,
+            persist-credentials: false,
+          }
       - uses: actions/setup-node@v4
-        with:
-          node-version-file: .node-version
-          cache: pnpm
-      - run: npm install --global effect-ci@0.1.224
-      # A local run, as on a laptop: Nx turns its daemon off when it sees CI.
-      - if: matrix.daemon
-        run: |
-          sed -i 's/ NX_DAEMON=false/ NX_DAEMON=true CI=/' .agents/ci.ts
-          grep NX_DAEMON .agents/ci.ts
-      - run: OUT=$RUNNER_TEMP/logs bash .github/scenarios.sh ${{ matrix.checks }}
+        with: { node-version-file: form/.node-version }
+      - run: |
+          npm install --global pnpm@12.8.1 effect-ci@0.1.225
+          t="$(npm root --global)/effect-ci/trace/linux-x64/effect-ci-trace"; sudo ln -sf "$t" /usr/local/bin/effect-ci-trace
+          sudo mkdir /workspace && sudo chown "$USER" /workspace
+          cd effect-ci && pnpm install --frozen-lockfile
+      - working-directory: effect-ci
+        run: node "$GITHUB_WORKSPACE/form/.github/host.mts" "$GITHUB_WORKSPACE/form" ${{ matrix.check }}
       - if: always()
-        run: tail -n 45 $RUNNER_TEMP/logs/*
-      - if: matrix.daemon
-        run: ps aux | grep -i [n]x || true
+        run: tail -n 40 /tmp/host-*.log; head -c 6000 /tmp/host-*1-first.reads.json
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: 'host-${{ matrix.check }}', path: /tmp/host-* }
