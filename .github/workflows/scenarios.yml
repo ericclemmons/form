@@ -1,7 +1,7 @@
 name: Scenarios
 on:
   push:
-    branches: [tmp/perf-fetch-linux]
+    branches: [tmp/perf-fetch-linux-format]
 permissions:
   contents: read
 jobs:
@@ -12,13 +12,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        checks: [format, lint, types, test, build, '']
+        checks: [format]
         daemon: [false]
-        include:
-          - checks: types
-            daemon: true
-          - checks: test
-            daemon: true
     steps:
       - uses: actions/checkout@v4
         with:
