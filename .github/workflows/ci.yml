@@ -46,11 +46,11 @@ jobs:
         with:
           node-version-file: .node-version
           cache: ${{ inputs.cache == 'warm' && 'pnpm' || '' }}
-      - name: Restore Nx cache
+      - name: Restore Nx cache (~/.nx holds its local cache and databases)
         if: inputs.cache == 'warm'
         uses: actions/cache@v4
         with:
-          path: .nx/cache
+          path: ~/.nx
           key: nx-${{ matrix.check }}-${{ github.sha }}
           restore-keys: nx-${{ matrix.check }}-
       - name: Install
