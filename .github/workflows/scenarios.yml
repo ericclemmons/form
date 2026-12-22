@@ -1,0 +1,41 @@
+name: Scenarios
+on:
+  push:
+    branches: [tmp/perf-fetch-linux]
+permissions:
+  contents: read
+jobs:
+  scenarios:
+    name: ${{ matrix.checks || 'whole workflow' }}${{ matrix.daemon && ', Nx daemon' || '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        checks: [format, lint, types, test, build, '']
+        daemon: [false]
+        include:
+          - checks: types
+            daemon: true
+          - checks: test
+            daemon: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: npm install --global effect-ci@0.1.224
+      # A local run, as on a laptop: Nx turns its daemon off when it sees CI.
+      - if: matrix.daemon
+        run: |
+          sed -i 's/ NX_DAEMON=false/ NX_DAEMON=true CI=/' .agents/ci.ts
+          grep NX_DAEMON .agents/ci.ts
+      - run: OUT=$RUNNER_TEMP/logs bash .github/scenarios.sh ${{ matrix.checks }}
+      - if: always()
+        run: tail -n 45 $RUNNER_TEMP/logs/*
+      - if: matrix.daemon
+        run: ps aux | grep -i [n]x || true
