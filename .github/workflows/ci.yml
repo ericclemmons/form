@@ -1,0 +1,59 @@
+# Effect CI comparison baseline (fork only): TanStack Form's own checks, the way a team would
+# write them for GitHub Actions without Nx Cloud (forks can't use TanStack's Nx Cloud agents).
+# Parallel jobs, pnpm store cached, Nx local cache restored per job.
+name: CI
+
+on:
+  workflow_dispatch:
+    inputs:
+      cache:
+        description: "warm = restore pnpm + Nx caches; none = nothing cached (cold run)"
+        type: choice
+        options: [warm, none]
+        default: warm
+
+permissions:
+  contents: read
+
+env:
+  NX_NO_CLOUD: "true"        # no Nx Cloud on a fork; also keeps cold runs truly cold
+  NX_DAEMON: "false"
+
+jobs:
+  check:
+    name: ${{ matrix.check }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - check: format
+            run: pnpm exec prettier --experimental-cli --ignore-unknown '**/*' --check
+          - check: lint
+            run: pnpm exec nx run-many --target=test:eslint --exclude='examples/**'
+          - check: types
+            run: pnpm exec nx run-many --target=test:types --exclude='examples/**'
+          - check: test
+            run: pnpm exec nx run-many --target=test:lib --exclude='examples/**'
+          - check: build
+            run: pnpm exec nx run-many --target=build --exclude='examples/**'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: ${{ inputs.cache == 'warm' && 'pnpm' || '' }}
+      - name: Restore Nx cache
+        if: inputs.cache == 'warm'
+        uses: actions/cache@v4
+        with:
+          path: .nx/cache
+          key: nx-${{ matrix.check }}-${{ github.sha }}
+          restore-keys: nx-${{ matrix.check }}-
+      - name: Install
+        run: pnpm install --frozen-lockfile
+      - name: ${{ matrix.check }}
+        run: ${{ matrix.run }}
